@@ -1,3 +1,4 @@
+
 // use prisma-8
 
 capabilities {
@@ -5,22 +6,49 @@ capabilities {
   +postgresDriver
 }
 
+// ==========================================
+// USER MODEL
+// ==========================================
+
 model User {
-  id        Int                @id @default(autoincrement())
-  email     String             @unique
-  username  String?
-  name      String?
-  posts     Post[]
-  createdAt DateTime           @default(now()) @onCreate(now())
-  updatedAt temporal.UpdatedAt
+  id               Int       @id @default(autoincrement())
+  email            String    @unique
+  username         String?   @unique
+  name             String?
+  passwordHash     String
+
+  // User roles: USER, ADMIN, DEVELOPER
+  role             String    @default("USER")
+
+  // Account status
+  isActive         Boolean   @default(true)
+
+  // Authentication security
+  refreshTokenHash String?
+  lastLoginAt      DateTime?
+
+  // Relationships
+  posts            Post[]
+
+  // Timestamps
+  createdAt        DateTime  @default(now()) @onCreate(now())
+  updatedAt        temporal.UpdatedAt
 }
 
+// ==========================================
+// POST MODEL
+// ==========================================
+
 model Post {
-  id        Int                @id @default(autoincrement())
+  id        Int       @id @default(autoincrement())
   title     String
   content   String?
-  author    User               @relation(fields: [authorId], references: [id])
+
+  // User relationship
+  author    User      @relation(fields: [authorId], references: [id])
   authorId  Int
-  createdAt DateTime           @default(now()) @onCreate(now())
+
+  // Timestamps
+  createdAt DateTime  @default(now()) @onCreate(now())
   updatedAt temporal.UpdatedAt
 }
