@@ -29,6 +29,7 @@ model User {
 
   // Relationships
   posts            Post[]
+  apiKeys          ApiKey[]
 
   // Timestamps
   createdAt        DateTime  @default(now()) @onCreate(now())
@@ -51,4 +52,31 @@ model Post {
   // Timestamps
   createdAt DateTime  @default(now()) @onCreate(now())
   updatedAt temporal.UpdatedAt
+}
+
+// ==========================================
+// API KEY MODEL
+// ==========================================
+
+model ApiKey {
+  id          Int       @id @default(autoincrement())
+
+  // API Key Information
+  name        String
+  keyPrefix   String
+  keyHash     String    @unique
+
+  // Key Status
+  isActive    Boolean   @default(true)
+  lastUsedAt  DateTime?
+  expiresAt   DateTime?
+  revokedAt   DateTime?
+
+  // User Relationship
+  user        User      @relation(fields: [userId], references: [id])
+  userId      Int
+
+  // Timestamps
+  createdAt   DateTime  @default(now()) @onCreate(now())
+  updatedAt   temporal.UpdatedAt
 }
