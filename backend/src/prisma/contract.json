@@ -8,6 +8,10 @@
       "model": "ApiKey",
       "namespace": "public"
     },
+    "ApiRequestLog": {
+      "model": "ApiRequestLog",
+      "namespace": "public"
+    },
     "Post": {
       "model": "Post",
       "namespace": "public"
@@ -108,6 +112,13 @@
                   }
                 }
               },
+              "usageCount": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
               "userId": {
                 "nullable": false,
                 "type": {
@@ -117,6 +128,21 @@
               }
             },
             "relations": {
+              "requestLogs": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "apiKeyId"
+                  ]
+                },
+                "to": {
+                  "model": "ApiRequestLog",
+                  "namespace": "public"
+                }
+              },
               "user": {
                 "cardinality": "N:1",
                 "nullable": false,
@@ -166,12 +192,142 @@
                 "updatedAt": {
                   "column": "updatedAt"
                 },
+                "usageCount": {
+                  "column": "usageCount"
+                },
                 "userId": {
                   "column": "userId"
                 }
               },
               "namespaceId": "public",
               "table": "ApiKey"
+            }
+          },
+          "ApiRequestLog": {
+            "fields": {
+              "apiKeyId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "endpoint": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "method": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "responseTimeMs": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "statusCode": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "userId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "apiKey": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "apiKeyId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "ApiKey",
+                  "namespace": "public"
+                }
+              },
+              "user": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "userId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "apiKeyId": {
+                  "column": "apiKeyId"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "endpoint": {
+                  "column": "endpoint"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "method": {
+                  "column": "method"
+                },
+                "responseTimeMs": {
+                  "column": "responseTimeMs"
+                },
+                "statusCode": {
+                  "column": "statusCode"
+                },
+                "userId": {
+                  "column": "userId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "ApiRequestLog"
             }
           },
           "Post": {
@@ -387,6 +543,21 @@
                   "model": "Post",
                   "namespace": "public"
                 }
+              },
+              "requestLogs": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "userId"
+                  ]
+                },
+                "to": {
+                  "model": "ApiRequestLog",
+                  "namespace": "public"
+                }
               }
             },
             "storage": {
@@ -517,6 +688,15 @@
                     "precision": 3
                   }
                 },
+                "usageCount": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nullable": false
+                },
                 "userId": {
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
@@ -566,6 +746,125 @@
                   ]
                 }
               ]
+            },
+            "ApiRequestLog": {
+              "columns": {
+                "apiKeyId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "endpoint": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "method": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "responseTimeMs": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "statusCode": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "userId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "ApiRequestLog_apiKeyId_idx_7bbbe9ea"
+                  },
+                  "source": {
+                    "columns": [
+                      "apiKeyId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ApiRequestLog"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ApiKey"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "ApiRequestLog_userId_idx_a489d58a"
+                  },
+                  "source": {
+                    "columns": [
+                      "userId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ApiRequestLog"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "apiKeyId"
+                  ],
+                  "name": "ApiRequestLog_apiKeyId_idx_7bbbe9ea",
+                  "prefix": "ApiRequestLog_apiKeyId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "userId"
+                  ],
+                  "name": "ApiRequestLog_userId_idx_a489d58a",
+                  "prefix": "ApiRequestLog_userId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
             },
             "Post": {
               "columns": {
@@ -761,10 +1060,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "a72b0c57f47e22be22c0b9601c114433e125d72606878ded2914e4449c72c008"
+    "storageHash": "84c5d9b34a9ffcffd25ccfcc3eae6ca53829b38c6904f62eb9315a941e66b0c8"
   },
   "execution": {
-    "executionHash": "82813c96fb33975cb7fd4863420d0587bbd5ff838c4e7e7b30529125ddc49859",
+    "executionHash": "b42fd7dc42fa0441a0c2aab1bacf2b3b0f7fd815cfeb32457ee2eac28675f116",
     "mutations": {
       "defaults": [
         {
@@ -799,6 +1098,20 @@
           "ref": {
             "entry": "ApiKey",
             "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "ApiRequestLog",
+            "field": "createdAt",
             "namespace": "public"
           }
         },

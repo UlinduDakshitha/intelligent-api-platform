@@ -11,12 +11,18 @@ import {
   UseGuards,
   HttpCode,
   HttpStatus,
+  BadRequestException,
+  UseInterceptors,
 } from '@nestjs/common';
 
 import type { Request } from 'express';
 
 import { ApiKeysService } from './api-keys.service.js';
+import { CreateApiKeyDto } from './dto/create-api-key.dto.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
+import { ApiKeyAuthGuard } from './guards/api-key-auth.guard.js';
+import { RateLimitGuard } from '../rate-limiter/guards/rate-limit/rate-limit.guard.js';
+import { ApiLoggerInterceptor } from '../api-logger/api-logger/api-logger.interceptor.js';
 
 interface AuthenticatedRequest extends Request {
   user: {
@@ -26,11 +32,18 @@ interface AuthenticatedRequest extends Request {
   };
 }
 
+interface ApiKeyAuthenticatedRequest extends Request {
+  apiKey: {
+    id: number;
+    userId: number;
+    name: string;
+  };
+}
+
 @Controller({
   path: 'api-keys',
   version: '1',
 })
-@UseGuards(JwtAuthGuard)
 export class ApiKeysController {
   constructor(
     private readonly apiKeysService: ApiKeysService,
@@ -38,48 +51,45 @@ export class ApiKeysController {
 
   // Generate API Key
   @Post()
+  @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.CREATED)
   async generateApiKey(
     @Req() req: AuthenticatedRequest,
-    @Body() body: { name: string; expiresAt?: string },
+    @Body() dto: CreateApiKeyDto,
   ) {
-    if (
-      !body.name ||
-      typeof body.name !== 'string' ||
-      !body.name.trim() ||
-      body.name.length > 100
-    ) {
-      return {
-        statusCode: 400,
-        message: 'API key name is required (maximum 100 characters)',
-      };
+    const name = dto.name.trim();
+
+    if (!name) {
+      throw new BadRequestException(
+        'API key name cannot be empty',
+      );
     }
 
     let expiresAt: Date | undefined;
 
-    if (body.expiresAt !== undefined) {
-      expiresAt = new Date(body.expiresAt);
+    if (dto.expiresAt) {
+      expiresAt = new Date(dto.expiresAt);
 
       if (
         Number.isNaN(expiresAt.getTime()) ||
         expiresAt.getTime() <= Date.now()
       ) {
-        return {
-          statusCode: 400,
-          message: 'Expiration date must be a valid future date',
-        };
+        throw new BadRequestException(
+          'Expiration date must be in the future',
+        );
       }
     }
 
     return this.apiKeysService.generateApiKey(
       req.user.userId,
-      body.name.trim(),
+      name,
       expiresAt,
     );
   }
 
   // List API Keys
   @Get()
+  @UseGuards(JwtAuthGuard)
   async listApiKeys(
     @Req() req: AuthenticatedRequest,
   ) {
@@ -93,6 +103,7 @@ export class ApiKeysController {
 
   // Revoke API Key
   @Delete(':id')
+  @UseGuards(JwtAuthGuard)
   async revokeApiKey(
     @Req() req: AuthenticatedRequest,
     @Param('id', ParseIntPipe) id: number,
@@ -101,5 +112,25 @@ export class ApiKeysController {
       req.user.userId,
       id,
     );
+  }
+
+  // Protected Resource with API Key + Rate Limiting
+  @Get('protected-resource')
+  @UseGuards(ApiKeyAuthGuard, RateLimitGuard)
+  @UseInterceptors(ApiLoggerInterceptor)
+  async accessProtectedResource(
+    @Req() req: ApiKeyAuthenticatedRequest,
+  ) {
+    return {
+      message: 'API key authentication successful',
+      apiKey: {
+        id: req.apiKey.id,
+        name: req.apiKey.name,
+      },
+      data: {
+        platform: 'Intelligent API Management Platform',
+        access: 'GRANTED',
+      },
+    };
   }
 }

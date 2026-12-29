@@ -30,6 +30,7 @@ model User {
   // Relationships
   posts            Post[]
   apiKeys          ApiKey[]
+  requestLogs      ApiRequestLog[]
 
   // Timestamps
   createdAt        DateTime  @default(now()) @onCreate(now())
@@ -69,6 +70,7 @@ model ApiKey {
   // Key Status
   isActive    Boolean   @default(true)
   lastUsedAt  DateTime?
+  usageCount  Int       @default(0)
   expiresAt   DateTime?
   revokedAt   DateTime?
 
@@ -76,7 +78,35 @@ model ApiKey {
   user        User      @relation(fields: [userId], references: [id])
   userId      Int
 
+  // Request Logs
+  requestLogs ApiRequestLog[]
+
   // Timestamps
   createdAt   DateTime  @default(now()) @onCreate(now())
   updatedAt   temporal.UpdatedAt
+}
+
+// ==========================================
+// API REQUEST LOG MODEL
+// ==========================================
+
+model ApiRequestLog {
+  id             Int      @id @default(autoincrement())
+
+  // Request Information
+  method         String
+  endpoint       String
+  statusCode     Int
+  responseTimeMs Int
+
+  // API Key Relationship
+  apiKey         ApiKey   @relation(fields: [apiKeyId], references: [id])
+  apiKeyId       Int
+
+  // User Relationship
+  user           User     @relation(fields: [userId], references: [id])
+  userId         Int
+
+  // Timestamp
+  createdAt      DateTime @default(now()) @onCreate(now())
 }

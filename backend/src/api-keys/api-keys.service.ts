@@ -50,29 +50,46 @@ export class ApiKeysService {
     };
   }
 
-  async validateApiKey(apiKey: string) {
-    if (!apiKey || !apiKey.startsWith('inp_')) {
-      throw new UnauthorizedException('Invalid API key');
-    }
-
-    const keyHash = this.hashApiKey(apiKey);
-
-    const savedKey = await this.prisma.db.orm.public.ApiKey
-      .where({ keyHash })
-      .first();
-
-    if (
-      !savedKey ||
-      !savedKey.isActive ||
-      savedKey.revokedAt ||
-      (savedKey.expiresAt &&
-        savedKey.expiresAt.getTime() <= Date.now())
-    ) {
-      throw new UnauthorizedException('Invalid or expired API key');
-    }
-
-    return savedKey;
+  
+async validateApiKey(apiKey: string) {
+  if (!apiKey || !apiKey.startsWith('inp_')) {
+    throw new UnauthorizedException('Invalid API key');
   }
+
+  const keyHash = this.hashApiKey(apiKey);
+
+  const savedKey = await this.prisma.db.orm.public.ApiKey
+    .where({ keyHash })
+    .first();
+
+  if (
+    !savedKey ||
+    !savedKey.isActive ||
+    savedKey.revokedAt ||
+    (savedKey.expiresAt &&
+      savedKey.expiresAt.getTime() <= Date.now())
+  ) {
+    throw new UnauthorizedException('Invalid or expired API key');
+  }
+
+  const updatedKey = await this.prisma.db.orm.public.ApiKey
+    .where({
+      id: savedKey.id,
+      isActive: true,
+      revokedAt: null,
+    })
+    .updateFirst({
+      lastUsedAt: new Date(),
+      usageCount: savedKey.usageCount + 1,
+    });
+
+  if (!updatedKey) {
+    throw new UnauthorizedException('API key is no longer valid');
+  }
+
+  return updatedKey;
+}
+
 
   async listApiKeys(userId: number) {
     const keys = await this.prisma.db.orm.public.ApiKey
@@ -85,6 +102,7 @@ export class ApiKeysService {
       keyPrefix: key.keyPrefix,
       isActive: key.isActive,
       lastUsedAt: key.lastUsedAt,
+      usageCount: key.usageCount,
       expiresAt: key.expiresAt,
       revokedAt: key.revokedAt,
       createdAt: key.createdAt,

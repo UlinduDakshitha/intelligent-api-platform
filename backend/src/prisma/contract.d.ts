@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'a72b0c57f47e22be22c0b9601c114433e125d72606878ded2914e4449c72c008'>;
+  StorageHashBase<'84c5d9b34a9ffcffd25ccfcc3eae6ca53829b38c6904f62eb9315a941e66b0c8'>;
 export type ExecutionHash =
-  ExecutionHashBase<'82813c96fb33975cb7fd4863420d0587bbd5ff838c4e7e7b30529125ddc49859'>;
+  ExecutionHashBase<'b42fd7dc42fa0441a0c2aab1bacf2b3b0f7fd815cfeb32457ee2eac28675f116'>;
 export type ProfileHash =
   ProfileHashBase<'920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7'>;
 
@@ -335,9 +335,24 @@ export namespace Models {
     name: FieldOutputTypes['public']['ApiKey']['name'];
     revokedAt: FieldOutputTypes['public']['ApiKey']['revokedAt'];
     updatedAt: FieldOutputTypes['public']['ApiKey']['updatedAt'];
+    usageCount: FieldOutputTypes['public']['ApiKey']['usageCount'];
     userId: FieldOutputTypes['public']['ApiKey']['userId'];
+    requestLogs: public_ApiRequestLog[];
     user: public_User;
-    readonly [RelationKeys]?: 'user';
+    readonly [RelationKeys]?: 'requestLogs' | 'user';
+  };
+  export type public_ApiRequestLog = {
+    apiKeyId: FieldOutputTypes['public']['ApiRequestLog']['apiKeyId'];
+    createdAt: FieldOutputTypes['public']['ApiRequestLog']['createdAt'];
+    endpoint: FieldOutputTypes['public']['ApiRequestLog']['endpoint'];
+    id: FieldOutputTypes['public']['ApiRequestLog']['id'];
+    method: FieldOutputTypes['public']['ApiRequestLog']['method'];
+    responseTimeMs: FieldOutputTypes['public']['ApiRequestLog']['responseTimeMs'];
+    statusCode: FieldOutputTypes['public']['ApiRequestLog']['statusCode'];
+    userId: FieldOutputTypes['public']['ApiRequestLog']['userId'];
+    apiKey: public_ApiKey;
+    user: public_User;
+    readonly [RelationKeys]?: 'apiKey' | 'user';
   };
   export type public_Post = {
     authorId: FieldOutputTypes['public']['Post']['authorId'];
@@ -363,13 +378,15 @@ export namespace Models {
     username: FieldOutputTypes['public']['User']['username'];
     apiKeys: public_ApiKey[];
     posts: public_Post[];
-    readonly [RelationKeys]?: 'apiKeys' | 'posts';
+    requestLogs: public_ApiRequestLog[];
+    readonly [RelationKeys]?: 'apiKeys' | 'posts' | 'requestLogs';
   };
 }
 
 export declare const models: {
   public: {
     ApiKey: Models.public_ApiKey;
+    ApiRequestLog: Models.public_ApiRequestLog;
     Post: Models.public_Post;
     User: Models.public_User;
   };
@@ -469,6 +486,16 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                   readonly many: false;
                 };
+                readonly usageCount: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                  readonly many: false;
+                };
                 readonly userId: {
                   readonly dataType: 'pg/int4';
                   readonly codecId: 'pg/int4@1';
@@ -491,6 +518,106 @@ type ContractBase = Omit<
                   readonly source: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'ApiKey';
+                    readonly columns: readonly ['userId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly ApiRequestLog: {
+              columns: {
+                readonly apiKeyId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly endpoint: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly method: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly responseTimeMs: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly statusCode: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly userId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'ApiRequestLog_apiKeyId_idx_7bbbe9ea';
+                  readonly prefix: 'ApiRequestLog_apiKeyId_idx';
+                  readonly columns: readonly ['apiKeyId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'ApiRequestLog_userId_idx_a489d58a';
+                  readonly prefix: 'ApiRequestLog_userId_idx';
+                  readonly columns: readonly ['userId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ApiRequestLog';
+                    readonly columns: readonly ['apiKeyId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ApiKey';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ApiRequestLog';
                     readonly columns: readonly ['userId'];
                   };
                   readonly target: {
@@ -677,6 +804,10 @@ type ContractBase = Omit<
   readonly targetFamily: 'sql';
   readonly roots: {
     readonly ApiKey: { readonly namespace: 'public' & NamespaceId; readonly model: 'ApiKey' };
+    readonly ApiRequestLog: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'ApiRequestLog';
+    };
     readonly Post: { readonly namespace: 'public' & NamespaceId; readonly model: 'Post' };
     readonly User: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
   };
@@ -746,12 +877,27 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                 };
               };
+              readonly usageCount: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
               readonly userId: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
             };
             readonly relations: {
+              readonly requestLogs: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ApiRequestLog';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['apiKeyId'];
+                };
+              };
               readonly user: {
                 readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
                 readonly cardinality: 'N:1';
@@ -776,6 +922,84 @@ type ContractBase = Omit<
                 readonly name: { readonly column: 'name' };
                 readonly revokedAt: { readonly column: 'revokedAt' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
+                readonly usageCount: { readonly column: 'usageCount' };
+                readonly userId: { readonly column: 'userId' };
+              };
+            };
+          };
+          readonly ApiRequestLog: {
+            readonly fields: {
+              readonly apiKeyId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly endpoint: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly method: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly responseTimeMs: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly statusCode: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly userId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly apiKey: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ApiKey';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['apiKeyId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly user: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['userId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'ApiRequestLog';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly apiKeyId: { readonly column: 'apiKeyId' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly endpoint: { readonly column: 'endpoint' };
+                readonly id: { readonly column: 'id' };
+                readonly method: { readonly column: 'method' };
+                readonly responseTimeMs: { readonly column: 'responseTimeMs' };
+                readonly statusCode: { readonly column: 'statusCode' };
                 readonly userId: { readonly column: 'userId' };
               };
             };
@@ -918,6 +1142,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['authorId'];
                 };
               };
+              readonly requestLogs: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ApiRequestLog';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['userId'];
+                };
+              };
             };
             readonly storage: {
               readonly table: 'User';
@@ -997,6 +1232,18 @@ type ContractBase = Omit<
           readonly ref: {
             readonly entry: 'ApiKey';
             readonly field: 'updatedAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'ApiRequestLog';
+            readonly field: 'createdAt';
             readonly namespace: 'public';
           };
         },
