@@ -10,7 +10,7 @@ import { AdminController } from './admin/admin.controller.js';
 import { ApiKeysModule } from './api-keys/api-keys.module.js';
 import { RedisModule } from './redis/redis.module.js';
 import { RateLimiterModule } from './rate-limiter/rate-limiter.module.js';
-import { AnalyticsModule } from './analytics/analytics.module';
+import { AnalyticsModule } from './analytics/analytics.module.js';
 
 @Module({
   imports: [

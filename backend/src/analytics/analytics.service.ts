@@ -1,6 +1,12 @@
 
-import { Injectable } from '@nestjs/common';
+import { Injectable, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
+
+export interface AnalyticsDateFilter {
+  from?: string;
+  to?: string;
+  period?: '24h' | '7d' | '30d' | 'all';
+}
 
 @Injectable()
 export class AnalyticsService {
@@ -8,9 +14,71 @@ export class AnalyticsService {
     private readonly prisma: PrismaService,
   ) {}
 
-  // 1. Total API Requests
-  async getTotalRequests() {
+  // Get logs using date filters
+  private async getFilteredLogs(filter: AnalyticsDateFilter = {}) {
+    const now = new Date();
+
+    let fromDate: Date | undefined;
+    let toDate: Date | undefined;
+
+    if (filter.period && filter.period !== 'all') {
+      const periodMap = {
+        '24h': 24 * 60 * 60 * 1000,
+        '7d': 7 * 24 * 60 * 60 * 1000,
+        '30d': 30 * 24 * 60 * 60 * 1000,
+      };
+
+      fromDate = new Date(
+        now.getTime() - periodMap[filter.period],
+      );
+      toDate = now;
+    } else if (filter.from || filter.to) {
+      if (!filter.from || !filter.to) {
+        throw new BadRequestException(
+          'Both from and to dates are required',
+        );
+      }
+
+      fromDate = new Date(filter.from);
+      toDate = new Date(filter.to);
+
+      if (
+        Number.isNaN(fromDate.getTime()) ||
+        Number.isNaN(toDate.getTime())
+      ) {
+        throw new BadRequestException('Invalid date format');
+      }
+
+      if (fromDate > toDate) {
+        throw new BadRequestException(
+          'From date cannot be later than to date',
+        );
+      }
+
+      if (toDate > now) {
+        throw new BadRequestException(
+          'To date cannot be in the future',
+        );
+      }
+    } else {
+      return this.prisma.db.orm.public.ApiRequestLog.all();
+    }
+
     const logs = await this.prisma.db.orm.public.ApiRequestLog.all();
+
+    return logs.filter((log) => {
+      const createdAt = log.createdAt.getTime();
+
+      return (
+        (!fromDate || createdAt >= fromDate.getTime()) &&
+        (!toDate || createdAt <= toDate.getTime())
+      );
+    });
+  }
+
+  // 1. Total API Requests
+  async getTotalRequests(filter: AnalyticsDateFilter = {}) {
+    const logs = await this.getFilteredLogs(filter);
 
     return {
       totalRequests: logs.length,
@@ -18,8 +86,8 @@ export class AnalyticsService {
   }
 
   // 2. Successful vs Failed Requests
-  async getRequestStatusSummary() {
-    const logs = await this.prisma.db.orm.public.ApiRequestLog.all();
+  async getRequestStatusSummary(filter: AnalyticsDateFilter = {}) {
+    const logs = await this.getFilteredLogs(filter);
 
     const successfulRequests = logs.filter(
       (log) => log.statusCode >= 200 && log.statusCode < 400,
@@ -37,13 +105,11 @@ export class AnalyticsService {
   }
 
   // 3. Average Response Time
-  async getAverageResponseTime() {
-    const logs = await this.prisma.db.orm.public.ApiRequestLog.all();
+  async getAverageResponseTime(filter: AnalyticsDateFilter = {}) {
+    const logs = await this.getFilteredLogs(filter);
 
     if (logs.length === 0) {
-      return {
-        averageResponseTimeMs: 0,
-      };
+      return { averageResponseTimeMs: 0 };
     }
 
     const totalResponseTime = logs.reduce(
@@ -59,8 +125,8 @@ export class AnalyticsService {
   }
 
   // 4. API Key-wise Usage
-  async getApiKeyUsage() {
-    const logs = await this.prisma.db.orm.public.ApiRequestLog.all();
+  async getApiKeyUsage(filter: AnalyticsDateFilter = {}) {
+    const logs = await this.getFilteredLogs(filter);
 
     const usageMap = new Map<number, number>();
 
@@ -80,8 +146,8 @@ export class AnalyticsService {
   }
 
   // 5. Recent API Requests
-  async getRecentRequests() {
-    const logs = await this.prisma.db.orm.public.ApiRequestLog.all();
+  async getRecentRequests(filter: AnalyticsDateFilter = {}) {
+    const logs = await this.getFilteredLogs(filter);
 
     return logs
       .sort(
@@ -101,7 +167,7 @@ export class AnalyticsService {
   }
 
   // 6. Complete Analytics Overview
-  async getAnalyticsOverview() {
+  async getAnalyticsOverview(filter: AnalyticsDateFilter = {}) {
     const [
       total,
       status,
@@ -109,14 +175,15 @@ export class AnalyticsService {
       apiKeyUsage,
       recentRequests,
     ] = await Promise.all([
-      this.getTotalRequests(),
-      this.getRequestStatusSummary(),
-      this.getAverageResponseTime(),
-      this.getApiKeyUsage(),
-      this.getRecentRequests(),
+      this.getTotalRequests(filter),
+      this.getRequestStatusSummary(filter),
+      this.getAverageResponseTime(filter),
+      this.getApiKeyUsage(filter),
+      this.getRecentRequests(filter),
     ]);
 
     return {
+      period: filter.period ?? 'custom/all',
       totalRequests: total.totalRequests,
       successfulRequests: status.successfulRequests,
       failedRequests: status.failedRequests,

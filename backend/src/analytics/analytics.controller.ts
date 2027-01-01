@@ -1,11 +1,13 @@
-
 import {
   Controller,
   Get,
   UseGuards,
+  Query,
 } from '@nestjs/common';
 
 import { AnalyticsService } from './analytics.service.js';
+import { AnalyticsFilter } from './dto/analytics-filter/analytics-filter.js';
+
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
 import { Roles } from '../auth/decorators/roles.decorator.js';
@@ -22,32 +24,32 @@ export class AnalyticsController {
   ) {}
 
   @Get('overview')
-  getAnalyticsOverview() {
-    return this.analyticsService.getAnalyticsOverview();
+  getAnalyticsOverview(@Query() filter: AnalyticsFilter) {
+    return this.analyticsService.getAnalyticsOverview(filter);
   }
 
   @Get('total-requests')
-  getTotalRequests() {
-    return this.analyticsService.getTotalRequests();
+  getTotalRequests(@Query() filter: AnalyticsFilter) {
+    return this.analyticsService.getTotalRequests(filter);
   }
 
   @Get('status')
-  getRequestStatusSummary() {
-    return this.analyticsService.getRequestStatusSummary();
+  getRequestStatusSummary(@Query() filter: AnalyticsFilter) {
+    return this.analyticsService.getRequestStatusSummary(filter);
   }
 
   @Get('response-time')
-  getAverageResponseTime() {
-    return this.analyticsService.getAverageResponseTime();
+  getAverageResponseTime(@Query() filter: AnalyticsFilter) {
+    return this.analyticsService.getAverageResponseTime(filter);
   }
 
   @Get('api-keys')
-  getApiKeyUsage() {
-    return this.analyticsService.getApiKeyUsage();
+  getApiKeyUsage(@Query() filter: AnalyticsFilter) {
+    return this.analyticsService.getApiKeyUsage(filter);
   }
 
   @Get('recent')
-  getRecentRequests() {
-    return this.analyticsService.getRecentRequests();
+  getRecentRequests(@Query() filter: AnalyticsFilter) {
+    return this.analyticsService.getRecentRequests(filter);
   }
 }
