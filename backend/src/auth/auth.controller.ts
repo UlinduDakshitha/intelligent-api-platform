@@ -10,6 +10,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 
+import { ApiBody } from '@nestjs/swagger';
 import type { Request } from 'express';
 
 import { AuthService } from './auth.service.js';
@@ -24,24 +25,28 @@ export class AuthController {
 
   @Post('register')
   @HttpCode(HttpStatus.CREATED)
+  @ApiBody({ type: RegisterDto })
   async register(@Body() dto: RegisterDto) {
     return this.authService.register(dto);
   }
 
   @Post('login')
   @HttpCode(HttpStatus.OK)
+  @ApiBody({ type: LoginDto })
   async login(@Body() dto: LoginDto) {
     return this.authService.login(dto);
   }
 
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
+  @ApiBody({ type: RefreshTokenDto })
   async refresh(@Body() dto: RefreshTokenDto) {
     return this.authService.refresh(dto);
   }
 
   @Post('logout')
   @HttpCode(HttpStatus.OK)
+  @ApiBody({ type: RefreshTokenDto })
   async logout(@Body() dto: RefreshTokenDto) {
     return this.authService.logout(dto);
   }
