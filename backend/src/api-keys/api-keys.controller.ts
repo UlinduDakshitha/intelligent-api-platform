@@ -15,6 +15,14 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 
+import {
+  ApiBearerAuth,
+  ApiBody,
+  ApiOperation,
+  ApiParam,
+  ApiSecurity,
+} from '@nestjs/swagger';
+
 import type { Request } from 'express';
 
 import { ApiKeysService } from './api-keys.service.js';
@@ -49,9 +57,11 @@ export class ApiKeysController {
     private readonly apiKeysService: ApiKeysService,
   ) {}
 
-  // Generate API Key
   @Post()
   @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Generate a new API key' })
+  @ApiBody({ type: CreateApiKeyDto })
   @HttpCode(HttpStatus.CREATED)
   async generateApiKey(
     @Req() req: AuthenticatedRequest,
@@ -87,9 +97,10 @@ export class ApiKeysController {
     );
   }
 
-  // List API Keys
   @Get()
   @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'List authenticated user API keys' })
   async listApiKeys(
     @Req() req: AuthenticatedRequest,
   ) {
@@ -101,9 +112,15 @@ export class ApiKeysController {
     };
   }
 
-  // Revoke API Key
   @Delete(':id')
   @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Revoke an API key' })
+  @ApiParam({
+    name: 'id',
+    description: 'API key ID',
+    example: 2,
+  })
   async revokeApiKey(
     @Req() req: AuthenticatedRequest,
     @Param('id', ParseIntPipe) id: number,
@@ -114,10 +131,15 @@ export class ApiKeysController {
     );
   }
 
-  // Protected Resource with API Key + Rate Limiting
   @Get('protected-resource')
   @UseGuards(ApiKeyAuthGuard, RateLimitGuard)
   @UseInterceptors(ApiLoggerInterceptor)
+  @ApiSecurity('api-key')
+  @ApiOperation({
+    summary: 'Access protected resource using an API key',
+    description:
+      'Requires a valid API key in the x-api-key header. Requests are rate limited.',
+  })
   async accessProtectedResource(
     @Req() req: ApiKeyAuthenticatedRequest,
   ) {

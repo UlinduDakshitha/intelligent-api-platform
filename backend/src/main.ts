@@ -29,6 +29,15 @@ async function bootstrap() {
     )
     .setVersion('1.0.0')
     .addBearerAuth()
+    .addApiKey(
+      {
+        type: 'apiKey',
+        name: 'x-api-key',
+        in: 'header',
+        description: 'Enter your API Key',
+      },
+      'api-key',
+    )
     .build();
 
   const document = SwaggerModule.createDocument(app, swaggerConfig);
